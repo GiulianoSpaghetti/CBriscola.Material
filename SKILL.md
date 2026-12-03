@@ -1,130 +1,147 @@
 ---
-name: dotnet-build
-version: 0.2.0
+name: cbriscola-dotnet-build
+version: 1.0.0
 kind: cli
-description: Build .NET solution/projects using dotnet CLI. Use when task involves compiling, restoring dependencies, or building artifacts.
+description: Build CBriscola.Material with the .NET 10 CLI. Use for restoring packages, compiling the Avalonia solution, and producing desktop artifacts.
 inputs:
-  target: [solution, project, all]
+  target: [solution, desktop, library, all]
   configuration: [Debug, Release]
-  project_path: string
 contracts:
-  success: 'Build completes with zero errors; artifacts in bin/'
-  failure: 'Non-zero exit code or compilation errors'
+  success: "Build completes with zero errors and expected output appears in bin/"
+  failure: "Non-zero exit code or compilation errors"
 metadata:
-  source: https://skillmd.com/skills/majiayu000/dotnet-build
+  source: https://github.com/GiulianoSpaghetti/CBriscola.Material
 ---
 
-# .NET Build Skill (Entry Map)
+# CBriscola .NET Build Skill
 
-> **Goal:** Guide agent to the exact build procedure needed.
+Use this skill to build the CBriscola Avalonia application in this repository.
 
-## Quick Start (Pick One)
+## Repository layout
 
-- **Build entire solution** → `references/build-solution.md`
-- **Restore dependencies only** → `references/restore-deps.md`
+- `CBriscola.slnx` — solution containing both projects
+- `CBriscola/CBriscola.csproj` — shared Avalonia library targeting `net10.0`
+- `CBriscola.Desktop/CBriscola.Desktop.csproj` — Windows desktop executable targeting `net10.0-windows10.0.26100.0`
+- `Directory.Packages.props` — central package versions
+- `.github/workflows/dotnet-desktop.yml` — CI build configuration
 
-## When to Use
+## Prerequisites
 
-- Compile .NET code (`.csproj`, `.sln` files)
-- Restore NuGet packages and dependencies
-- Build Debug/Release configurations
-- Generate build artifacts (binaries, assemblies)
+- .NET 10 SDK (`10.0.x`)
+- For the Windows desktop target, use Windows or Windows-hosted tooling
+- Restore packages from NuGet, including `CardFramework.avalonia`
 
-**NOT for:** tests (dotnet-test), formatting (code-format), or analysis (code-analyze)
+Do not edit `Directory.Packages.props` unless package-version changes are requested.
 
-## Inputs & Outputs
+## Quick Start
 
-**Inputs:** `target` (solution/project/all), `configuration` (Debug/Release), `project_path` (default: ./dotnet/PigeonPea.sln)
-
-**Outputs:** `artifact_path` (bin/ directory), `build_log`, exit code (0=success)
-
-**Guardrails:** Operate in ./dotnet only, never commit bin/obj/, idempotent builds
-
-## Navigation
-
-**1. Build Entire Solution** → [`references/build-solution.md`](references/build-solution.md)
-
-- First build after cloning, building before tests, creating release artifacts
-
-**2. Restore Dependencies Only** → [`references/restore-deps.md`](references/restore-deps.md)
-
-- Setup dev environment, fix missing packages, troubleshoot NuGet
-
-## Common Patterns
-
-### Quick Build (Debug)
+### Restore the solution
 
 ```bash
-cd ./dotnet
-dotnet build PigeonPea.sln
+dotnet restore CBriscola.slnx
 ```
 
-### Quick Build (Release)
+### Build the solution
 
 ```bash
-cd ./dotnet
-dotnet build PigeonPea.sln --configuration Release
+dotnet build CBriscola.slnx --configuration Debug
 ```
 
-### Restore then Build
+For a release build:
 
 ```bash
-cd ./dotnet
-dotnet restore PigeonPea.sln
-dotnet build PigeonPea.sln --no-restore
+dotnet build CBriscola.slnx --configuration Release
 ```
 
-### Clean and Rebuild
+### Build only the shared library
 
 ```bash
-cd ./dotnet
-dotnet clean PigeonPea.sln
-dotnet build PigeonPea.sln
+dotnet build CBriscola/CBriscola.csproj --configuration Debug
 ```
 
-### Build Specific Project
+### Build the Windows desktop application
 
 ```bash
-cd ./dotnet
-dotnet build console-app/PigeonPea.Console.csproj
+dotnet build CBriscola.Desktop/CBriscola.Desktop.csproj --configuration Release
 ```
 
-### Verbose Build for Debugging
+The standard Windows desktop build may run on the local platform. The repository CI uses ARM64 Windows as follows:
 
 ```bash
-cd ./dotnet
-dotnet build PigeonPea.sln --verbosity detailed
+dotnet build CBriscola.Desktop/CBriscola.Desktop.csproj --configuration Release --runtime win-arm64 --property:UseMonoRuntime=false
 ```
+
+In PowerShell, use `-r win-arm64 -p:UseMonoRuntime=false` if preferred.
+
+### Restore then build
+
+```bash
+dotnet restore CBriscola.slnx
+dotnet build CBriscola.slnx --configuration Debug --no-restore
+```
+
+### Clean and rebuild
+
+```bash
+dotnet clean CBriscola.slnx
+dotnet build CBriscola.slnx --configuration Debug
+```
+
+## Expected outputs
+
+- Library: `CBriscola/bin/{Configuration}/net10.0/`
+- Desktop: `CBriscola.Desktop/bin/{Configuration}/net10.0-windows10.0.26100.0/`
+- CI Windows ARM64 artifact: `CBriscola.Desktop/bin/Release/net10.0-windows10.0.26100.0/`
+
+Do not commit `bin/` or `obj/` directories.
 
 ## Troubleshooting
 
-**Build fails:** Check error messages. See `references/build-solution.md` for detailed error handling.
+### SDK not found
 
-**Missing dependencies:** Run `dotnet restore`. See `references/restore-deps.md`.
+Verify that .NET 10 is installed:
 
-**NU1301 (service index):** NuGet unreachable. Check `references/restore-deps.md`.
-
-**Slow builds:** Use `--no-restore`, `-m` (parallel), or `/p:RunAnalyzers=false`. See `references/build-solution.md`.
-
-**Stale artifacts:** Run `dotnet clean` then rebuild.
-
-## Success Indicators
-
-```
-Build succeeded.
-    0 Warning(s)
-    0 Error(s)
+```bash
+dotnet --version
+dotnet --list-sdks
 ```
 
-Artifacts in: `./dotnet/{ProjectName}/bin/{Configuration}/net9.0/`
+Install or select SDK `10.0.x` as needed.
 
-## Integration
+### NuGet restore failure
 
-**After build:** dotnet-test (tests), code-analyze (static analysis)
-**Before build:** code-format (style fixes)
+Check network access and NuGet configuration, then retry:
 
-## Related
+```bash
+dotnet restore CBriscola.slnx --force --no-cache
+```
 
-- [`./dotnet/README.md`](../../../dotnet/README.md) - Project structure
-- [`./dotnet/ARCHITECTURE.md`](../../../dotnet/ARCHITECTURE.md) - Architecture
-- [`.pre-commit-config.yaml`](../../../.pre-commit-config.yaml) - Pre-commit hooks
+The central package versions in `Directory.Packages.props` must remain consistent across Avalonia packages.
+
+### Windows targeting or ARM64 failure
+
+Run the project on a Windows host or GitHub-hosted `windows-latest` runner and use:
+
+```bash
+dotnet build CBriscola.Desktop/CBriscola.Desktop.csproj -c Release -r win-arm64 -p:UseMonoRuntime=false
+```
+
+### Missing native libraries
+
+The desktop project includes native assets for HarfBuzzSharp and SkiaSharp. Prefer restoring the project first and avoid manually deleting native-package directories unless investigating a stale build.
+
+### Slow build
+
+Use incremental or non-restore builds:
+
+```bash
+dotnet build CBriscola.slnx --configuration Debug --no-restore
+```
+
+## Guardrails
+
+- Run commands from the repository root
+- Prefer `CBriscola.slnx` over individual projects for complete builds
+- Preserve the central package-management setup
+- Do not treat `.github/workflows/dotnet-desktop.yml` as cross-platform: it targets Windows ARM64
+- Do not modify `.axaml`, `.cs`, package versions, or assets unless the task explicitly requires it
