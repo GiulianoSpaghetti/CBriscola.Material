@@ -32,6 +32,9 @@ Le carte si vedono più grandi sui tablet in modalità portrait e non landscape,
 
 Questo è il motto registrato per questa briscola.
 
+# Come ottenere l'app sempre aggiornata tra una ricompilazione e l'altra
+https://www.youtube.com/watch?v=-h6lYc9GolA
+
 # Come installare
 
 ## Android
